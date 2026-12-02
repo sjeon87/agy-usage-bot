@@ -72,6 +72,9 @@ WINDOW_LABELS = {"weekly": "Weekly limit", "5h": "5-hour limit"}
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 MODELS_PREFIX = "Models within this group:"
 
+SUPPORT_URL = "https://www.buymeacoffee.com/lungo"
+SUPPORT_TEXT = f'☕ If this bot helps you, please <a href="{SUPPORT_URL}">buy me a coffee</a>.'
+
 
 def progress_bar(fraction: float, width: int = BAR_WIDTH) -> str:
     """Return a fixed-width text bar. Each cell has 1/8 resolution."""
@@ -188,6 +191,8 @@ def format_usage(payload: dict[str, Any], now: datetime | None = None) -> str:
 
     out.append("")
     out.append(f"<i>Checked at {now:%Y-%m-%d %H:%M:%S}</i>")
+    out.append("")
+    out.append(SUPPORT_TEXT)
     return "\n".join(out)
 
 
@@ -292,7 +297,8 @@ class Telegram:
 HELP_TEXT = (
     "<b>Antigravity usage bot</b>\n\n"
     "/usage — Show the agy model quota usage.\n"
-    "/help — Show this help."
+    "/help — Show this help.\n\n"
+    + SUPPORT_TEXT
 )
 
 

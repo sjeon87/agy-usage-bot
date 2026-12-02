@@ -25,6 +25,10 @@ Claude Opus 5.5, Claude Sonnet 5.5
 🟡 Weekly limit
 ████████▏░░░░░░░░░░░ 41% left
 ↻ Thu 12/03 13:09 · resets in 5h 33m
+
+Checked at 2026-12-03 07:36:01
+
+☕ If this bot helps you, please buy me a coffee.
 ```
 
 The `↻` line shows the reset time and the time until the reset.
@@ -90,3 +94,5 @@ The bot writes its log to `bot.log`.
 ```sh
 python3 -m unittest discover -s tests -v
 ```
+
+<a href="https://www.buymeacoffee.com/lungo"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="41" width="174"></a>

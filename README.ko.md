@@ -24,6 +24,10 @@ Claude Opus 5.5, Claude Sonnet 5.5
 🟡 Weekly limit
 ████████▏░░░░░░░░░░░ 41% left
 ↻ Thu 12/03 13:09 · resets in 5h 33m
+
+Checked at 2026-12-03 07:36:01
+
+☕ If this bot helps you, please buy me a coffee.
 ```
 
 - 바 너비 20칸, 칸당 1/8 단위 부분 블록(`▏▎▍▌▋▊▉`) 사용
@@ -88,3 +92,5 @@ launchctl bootout gui/$(id -u)/agy-usage-bot
 ```sh
 python3 -m unittest discover -s tests -v
 ```
+
+<a href="https://www.buymeacoffee.com/lungo"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="41" width="174"></a>

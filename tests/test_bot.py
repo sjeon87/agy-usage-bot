@@ -96,6 +96,11 @@ class FormatTest(unittest.TestCase):
         self.assertIn("Claude and GPT models", self.text)
         self.assertIn("Gemini 4 Neon, Gemini 4 Carbon", self.text)
 
+    def test_ends_with_support_link(self):
+        self.assertTrue(self.text.endswith(
+            '☕ If this bot helps you, please '
+            '<a href="https://www.buymeacoffee.com/lungo">buy me a coffee</a>.'))
+
     def test_percent_and_bar(self):
         self.assertIn(f"<code>{progress_bar(0.824579656124115)}</code> 82% left", self.text)
         self.assertIn("94% left", self.text)

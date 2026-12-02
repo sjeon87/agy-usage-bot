@@ -80,10 +80,10 @@ class TimeTest(unittest.TestCase):
         self.assertIsNone(parse_time(""))
 
     def test_humanize(self):
-        self.assertEqual(humanize_remaining(30), "1분 미만")
-        self.assertEqual(humanize_remaining(49 * 60), "49분")
-        self.assertEqual(humanize_remaining(3 * 3600 + 49 * 60), "3시간 49분")
-        self.assertEqual(humanize_remaining(5 * 86400 + 15 * 3600 + 7 * 60), "5일 15시간")
+        self.assertEqual(humanize_remaining(30), "<1m")
+        self.assertEqual(humanize_remaining(49 * 60), "49m")
+        self.assertEqual(humanize_remaining(3 * 3600 + 49 * 60), "3h 49m")
+        self.assertEqual(humanize_remaining(5 * 86400 + 15 * 3600 + 7 * 60), "5d 15h")
 
 
 class FormatTest(unittest.TestCase):
@@ -97,21 +97,21 @@ class FormatTest(unittest.TestCase):
         self.assertIn("Gemini 4 Neon, Gemini 4 Carbon", self.text)
 
     def test_percent_and_bar(self):
-        self.assertIn(f"<code>{progress_bar(0.824579656124115)}</code> 82% 남음", self.text)
-        self.assertIn("94% 남음", self.text)
+        self.assertIn(f"<code>{progress_bar(0.824579656124115)}</code> 82% left", self.text)
+        self.assertIn("94% left", self.text)
 
     def test_exhausted_bucket(self):
-        self.assertIn("🔴 <b>5시간 한도</b> · 소진", self.text)
-        self.assertIn("0% 남음", self.text)
+        self.assertIn("🔴 <b>5-hour limit</b> · exhausted", self.text)
+        self.assertIn("0% left", self.text)
 
     def test_reset_in_local_time(self):
         # 2026-12-08T07:22:23Z is 12/08 16:22 in KST (Tuesday).
-        self.assertIn("↻ 12/08 (화) 16:22 · 5일 15시간 후 리셋", self.text)
-        self.assertIn("↻ 12/03 (목) 04:44 · 3시간 49분 후 리셋", self.text)
+        self.assertIn("↻ Tue 12/08 16:22 · resets in 5d 15h", self.text)
+        self.assertIn("↻ Thu 12/03 04:44 · resets in 3h 49m", self.text)
 
     def test_empty_payload(self):
         text = format_usage({"status": "SUCCESS", "response": "raw"}, now=self.now)
-        self.assertIn("할당량 정보가 없습니다.", text)
+        self.assertIn("No quota data.", text)
         self.assertIn("<pre>raw</pre>", text)
 
 

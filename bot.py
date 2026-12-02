@@ -67,8 +67,9 @@ EMPTY_BLOCK = "░"
 # Index N holds the block that fills N/8 of one cell.
 PARTIAL_BLOCKS = ["", "▏", "▎", "▍", "▌", "▋", "▊", "▉"]
 
-WINDOW_LABELS = {"weekly": "주간 한도", "5h": "5시간 한도"}
-WEEKDAYS_KO = ["월", "화", "수", "목", "금", "토", "일"]
+WINDOW_LABELS = {"weekly": "Weekly limit", "5h": "5-hour limit"}
+# Use a fixed list. The %a format code changes with the locale.
+WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 MODELS_PREFIX = "Models within this group:"
 
 
@@ -108,29 +109,29 @@ def parse_time(value: str) -> datetime | None:
 
 
 def humanize_remaining(seconds: float) -> str:
-    """Return Korean text for a time span, for example '5일 15시간'."""
+    """Return short text for a time span, for example '5d 15h'."""
     if seconds < 60:
-        return "1분 미만"
+        return "<1m"
     minutes = int(seconds // 60)
     days, minutes = divmod(minutes, 24 * 60)
     hours, minutes = divmod(minutes, 60)
     parts = []
     if days:
-        parts.append(f"{days}일")
+        parts.append(f"{days}d")
     if hours:
-        parts.append(f"{hours}시간")
+        parts.append(f"{hours}h")
     if minutes and not days:
-        parts.append(f"{minutes}분")
+        parts.append(f"{minutes}m")
     return " ".join(parts)
 
 
 def format_reset(reset: datetime, now: datetime) -> str:
     local = reset.astimezone(now.tzinfo)
-    stamp = f"{local:%m/%d} ({WEEKDAYS_KO[local.weekday()]}) {local:%H:%M}"
+    stamp = f"{WEEKDAYS[local.weekday()]} {local:%m/%d %H:%M}"
     delta = (reset - now).total_seconds()
     if delta <= 0:
-        return f"↻ {stamp} · 리셋 완료"
-    return f"↻ {stamp} · {humanize_remaining(delta)} 후 리셋"
+        return f"↻ {stamp} · reset done"
+    return f"↻ {stamp} · resets in {humanize_remaining(delta)}"
 
 
 def format_bucket(bucket: dict[str, Any], now: datetime) -> list[str]:
@@ -144,16 +145,16 @@ def format_bucket(bucket: dict[str, Any], now: datetime) -> list[str]:
     amount = bucket.get("remaining_amount")
 
     if bucket.get("disabled"):
-        lines.append(f"⚪ <b>{label}</b> · 사용 안 함")
+        lines.append(f"⚪ <b>{label}</b> · disabled")
     elif isinstance(fraction, (int, float)):
         percent = round(fraction * 100)
-        suffix = " · 소진" if fraction <= 0 else ""
+        suffix = " · exhausted" if fraction <= 0 else ""
         lines.append(f"{status_icon(fraction)} <b>{label}</b>{suffix}")
-        lines.append(f"<code>{progress_bar(fraction)}</code> {percent}% 남음")
+        lines.append(f"<code>{progress_bar(fraction)}</code> {percent}% left")
     elif amount is not None:
-        lines.append(f"🔹 <b>{label}</b> · {html.escape(str(amount))} 남음")
+        lines.append(f"🔹 <b>{label}</b> · {html.escape(str(amount))} left")
     else:
-        lines.append(f"❔ <b>{label}</b> · 알 수 없음")
+        lines.append(f"❔ <b>{label}</b> · unknown")
 
     reset = parse_time(bucket.get("reset_time", ""))
     if reset is not None:
@@ -167,17 +168,17 @@ def format_usage(payload: dict[str, Any], now: datetime | None = None) -> str:
     data = (payload.get("command") or {}).get("data") or {}
     groups = data.get("groups") or []
 
-    out = ["<b>📊 Antigravity 사용량</b>"]
+    out = ["<b>📊 Antigravity usage</b>"]
     if not groups:
         out.append("")
-        out.append("할당량 정보가 없습니다.")
+        out.append("No quota data.")
         raw = (payload.get("response") or "").strip()
         if raw:
             out.append(f"<pre>{html.escape(raw)}</pre>")
 
     for group in groups:
         out.append("")
-        out.append(f"<b>▌{html.escape(group.get('name', '알 수 없는 그룹'))}</b>")
+        out.append(f"<b>▌{html.escape(group.get('name', 'Unknown group'))}</b>")
         desc = group.get("description", "")
         if desc.startswith(MODELS_PREFIX):
             models = desc[len(MODELS_PREFIX):].strip()
@@ -186,7 +187,7 @@ def format_usage(payload: dict[str, Any], now: datetime | None = None) -> str:
             out.extend(format_bucket(bucket, now))
 
     out.append("")
-    out.append(f"<i>조회 시각: {now:%Y-%m-%d %H:%M:%S}</i>")
+    out.append(f"<i>Checked at {now:%Y-%m-%d %H:%M:%S}</i>")
     return "\n".join(out)
 
 
@@ -210,14 +211,14 @@ def fetch_usage(agy_bin: str, timeout: float) -> dict[str, Any]:
             stdin=subprocess.DEVNULL,
         )
     except FileNotFoundError as exc:
-        raise UsageError(f"agy 실행 파일을 찾을 수 없습니다: {agy_bin}") from exc
+        raise UsageError(f"Cannot find the agy executable: {agy_bin}") from exc
     except subprocess.TimeoutExpired as exc:
-        raise UsageError(f"agy usage 가 {timeout:.0f}초 안에 끝나지 않았습니다.") from exc
+        raise UsageError(f"agy usage did not finish in {timeout:.0f} seconds.") from exc
 
     stdout = proc.stdout.strip()
     if proc.returncode != 0:
         detail = (proc.stderr or stdout).strip()[-500:]
-        raise UsageError(f"agy usage 실패 (exit {proc.returncode}):\n{detail}")
+        raise UsageError(f"agy usage failed with exit code {proc.returncode}:\n{detail}")
 
     # Use the last line that is a JSON object. This skips other log lines.
     for line in reversed(stdout.splitlines()):
@@ -229,11 +230,11 @@ def fetch_usage(agy_bin: str, timeout: float) -> dict[str, Any]:
                 continue
             break
     else:
-        raise UsageError(f"agy usage 출력을 JSON 으로 읽을 수 없습니다:\n{stdout[-500:]}")
+        raise UsageError(f"Cannot read the agy usage output as JSON:\n{stdout[-500:]}")
 
     status = payload.get("status")
     if status and status != "SUCCESS":
-        raise UsageError(f"agy usage 상태: {status}\n{payload.get('response', '')}")
+        raise UsageError(f"agy usage returned status {status}:\n{payload.get('response', '')}")
     return payload
 
 
@@ -289,9 +290,9 @@ class Telegram:
 
 
 HELP_TEXT = (
-    "<b>Antigravity 사용량 봇</b>\n\n"
-    "/usage — agy 모델 할당량 사용량 보기\n"
-    "/help — 이 도움말"
+    "<b>Antigravity usage bot</b>\n\n"
+    "/usage — Show the agy model quota usage.\n"
+    "/help — Show this help."
 )
 
 
@@ -310,8 +311,8 @@ class Bot:
         log.info("Bot started as @%s", self.username)
         try:
             self.tg.call("setMyCommands", {"commands": [
-                {"command": "usage", "description": "agy 할당량 사용량 보기"},
-                {"command": "help", "description": "도움말"},
+                {"command": "usage", "description": "Show the agy quota usage"},
+                {"command": "help", "description": "Show help"},
             ]})
         except TelegramError as exc:
             log.warning("setMyCommands failed: %s", exc)
@@ -337,7 +338,7 @@ class Bot:
 
         if chat_id not in self.allowed:
             log.info("Refused chat %s (command /%s)", chat_id, command)
-            self.tg.send(chat_id, f"⛔ 허용되지 않은 채팅입니다.\nchat id: <code>{chat_id}</code>",
+            self.tg.send(chat_id, f"⛔ This chat does not have access.\nChat ID: <code>{chat_id}</code>",
                          reply_to=msg_id)
             return
 
@@ -356,7 +357,7 @@ class Bot:
             text = format_usage(payload)
         except UsageError as exc:
             log.error("Usage request failed: %s", exc)
-            text = f"⚠️ 사용량을 가져오지 못했습니다.\n<pre>{html.escape(str(exc))}</pre>"
+            text = f"⚠️ Cannot get the usage data.\n<pre>{html.escape(str(exc))}</pre>"
         self.tg.send(chat_id, text, reply_to=msg_id)
 
     def run_forever(self) -> None:

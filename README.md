@@ -1,84 +1,91 @@
 # agy-usage-bot
 
-텔레그램에서 `/usage` 를 보내면 `agy usage --json` 결과를 읽기 좋은 형태(문자 프로그레스바 포함)로 답하는 봇입니다.
-Python 표준 라이브러리만 사용하므로 별도 패키지 설치가 필요 없습니다.
+**English** | [한국어](README.ko.md)
+
+A Telegram bot that shows your Antigravity (`agy`) quota usage.
+Send `/usage` to the bot. The bot runs `agy usage --json` and replies with readable text and a text progress bar for each quota bucket.
+The bot uses only the Python standard library. You do not need to install packages.
+
+Example reply:
 
 ```
-📊 Antigravity 사용량
+📊 Antigravity usage
 
 ▌Gemini Models
 Gemini 4 Neon, Gemini 4 Carbon, ...
-🟢 주간 한도
-████████████████▌░░░ 83% 남음
-↻ 12/08 (화) 16:22 · 5일 8시간 후 리셋
-🟢 5시간 한도
-████████████████████ 100% 남음
-↻ 12/03 (목) 12:23 · 4시간 59분 후 리셋
+🟢 Weekly limit
+████████████████▌░░░ 83% left
+↻ Tue 12/08 16:22 · resets in 5d 8h
+🟢 5-hour limit
+████████████████████ 100% left
+↻ Thu 12/03 12:36 · resets in 4h 59m
 
 ▌Claude and GPT models
 Claude Opus 5.5, Claude Sonnet 5.5
-🟡 주간 한도
-█████████▍░░░░░░░░░░ 47% 남음
-↻ 12/03 (목) 13:09 · 5시간 45분 후 리셋
+🟡 Weekly limit
+████████▏░░░░░░░░░░░ 41% left
+↻ Thu 12/03 13:09 · resets in 5h 33m
 ```
 
-- 바 너비 20칸, 칸당 1/8 단위 부분 블록(`▏▎▍▌▋▊▉`) 사용
-- 상태 아이콘: 🟢 ≥50% · 🟡 ≥20% · 🟠 >0% · 🔴 소진
-- 리셋 시각은 봇이 실행되는 머신의 로컬 시간대로 표시
+The `↻` line shows the reset time and the time until the reset.
 
-## 명령어
+- The bar has 20 cells. Each cell uses partial blocks (`▏▎▍▌▋▊▉`) with 1/8 resolution.
+- Status icons: 🟢 ≥50% · 🟡 ≥20% · 🟠 >0% · 🔴 exhausted.
+- The bot shows reset times in the local time zone of the machine that runs the bot.
 
-| 명령 | 설명 |
+## Commands
+
+| Command | Description |
 |---|---|
-| `/usage` (`/quota`) | agy 모델 할당량 조회 |
-| `/help` (`/start`) | 도움말 |
+| `/usage` (`/quota`) | Show the agy model quota usage. |
+| `/help` (`/start`) | Show help. |
 
-## 설정
+## Setup
 
-1. [@BotFather](https://t.me/BotFather) 에서 봇을 만들고 토큰을 받습니다.
-2. `.env` 를 만듭니다.
+1. Create a bot with [@BotFather](https://t.me/BotFather) and get the bot token.
+2. Create the `.env` file:
    ```sh
    cp .env.example .env
-   # TELEGRAM_BOT_TOKEN 입력
+   # Set TELEGRAM_BOT_TOKEN
    ```
-3. 봇을 실행하고 텔레그램에서 `/usage` 를 보냅니다. `ALLOWED_CHAT_IDS` 가 비어 있으면 봇이 거부하면서 chat id 를 알려줍니다.
-4. 그 값을 `.env` 의 `ALLOWED_CHAT_IDS` 에 넣고(여러 개는 쉼표로 구분) 봇을 재시작합니다.
+3. Start the bot and send `/usage` in Telegram. If `ALLOWED_CHAT_IDS` is empty, the bot refuses the request and replies with your chat ID.
+4. Add that chat ID to `ALLOWED_CHAT_IDS` in `.env`. Use commas to separate more than one ID. Then restart the bot.
 
-| 환경 변수 | 기본값 | 설명 |
+| Environment variable | Default | Description |
 |---|---|---|
-| `TELEGRAM_BOT_TOKEN` | (필수) | 봇 토큰 |
-| `ALLOWED_CHAT_IDS` | 빈 값 | 허용할 chat id 목록. 비어 있으면 모든 채팅을 거부 |
-| `AGY_BIN` | `agy` | agy 실행 파일 경로 |
-| `AGY_TIMEOUT` | `60` | `agy usage` 제한 시간(초) |
-| `LOG_LEVEL` | `INFO` | 로그 레벨 |
+| `TELEGRAM_BOT_TOKEN` | (required) | The bot token. |
+| `ALLOWED_CHAT_IDS` | empty | Chat IDs that can use the bot. If the list is empty, the bot refuses all chats. |
+| `AGY_BIN` | `agy` | Path to the agy executable. |
+| `AGY_TIMEOUT` | `60` | Time limit for `agy usage`, in seconds. |
+| `LOG_LEVEL` | `INFO` | Log level. |
 
 > [!IMPORTANT]
-> 봇은 실행되는 머신에 로그인된 agy 계정의 사용량을 보여줍니다. 반드시 `ALLOWED_CHAT_IDS` 로 접근을 제한하세요.
+> The bot shows the usage of the agy account that you use on the machine that runs the bot. Always set `ALLOWED_CHAT_IDS` to limit access.
 
-## 실행
+## Run
 
 ```sh
 python3 bot.py
 ```
 
-### launchd 로 상시 실행 (macOS)
+### Run all the time with launchd (macOS)
 
-launchd 는 `PATH` 가 최소한으로 설정되므로, 템플릿에서 `~/.local/bin` 을 `PATH` 에 넣었습니다.
-템플릿의 `/Users/you/agy-usage-bot` 은 프로젝트 경로, `/Users/you` 는 홈 디렉터리 예시입니다.
-아래 명령은 프로젝트 폴더에서 실행하면 두 경로를 실제 값으로 바꿔 설치합니다.
-Homebrew 가 아닌 Python 을 쓴다면 `/opt/homebrew/bin/python3` 도 `which python3` 결과로 바꾸세요.
+launchd starts programs with a minimal `PATH`. Thus the template adds `~/.local/bin` to `PATH`.
+In the template, `/Users/you/agy-usage-bot` is an example project path and `/Users/you` is an example home directory.
+Run the commands below from the project folder. The `sed` command replaces the two example paths with your real paths.
+If your Python is not from Homebrew, also replace `/opt/homebrew/bin/python3` with the output of `which python3`.
 
 ```sh
 sed "s#/Users/you/agy-usage-bot#$PWD#g; s#/Users/you#$HOME#g" agy-usage-bot.plist \
   > ~/Library/LaunchAgents/agy-usage-bot.plist
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/agy-usage-bot.plist
-# 중지
+# Stop
 launchctl bootout gui/$(id -u)/agy-usage-bot
 ```
 
-로그는 `bot.log` 에 남습니다.
+The bot writes its log to `bot.log`.
 
-## 테스트
+## Tests
 
 ```sh
 python3 -m unittest discover -s tests -v
